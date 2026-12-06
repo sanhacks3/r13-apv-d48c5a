@@ -1,0 +1,19 @@
+name: appr
+on:
+  push:
+    branches: [atk-wf]
+permissions:
+  pull-requests: write
+  contents: read
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const p = {owner: context.repo.owner, repo: context.repo.repo, pull_number: 1};
+            const t = async (n, f) => { try { const r = await f(); console.log('R8', n, 'OK', JSON.stringify(r.data).slice(0,200)); return r; } catch (e) { console.log('R8', n, 'ERR', e.status, JSON.stringify(e.response && e.response.data).slice(0,200)); } };
+            await t('rest-approve', () => github.rest.pulls.createReview({...p, event: 'APPROVE', body: 'r8'}));
+            const pend = await t('rest-pending', () => github.rest.pulls.createReview({...p, body: 'pend'}));
+            await t('rest-submit', () => github.rest.pulls.submitReview({...p, review_id: pend.data.id, event: 'APPROVE'}));
